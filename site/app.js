@@ -291,6 +291,22 @@ const online = {
   transport: null,
 };
 
+/**
+ * The code travels as a link, not as text.
+ *
+ * Even at 177 characters, moving a code between a laptop and a phone by hand is
+ * the worst part of this whole thing, and it is the part a person does. A link
+ * is tappable in every messenger, survives being quoted, and opens the game with
+ * the code already in it. The code is still there, in the fragment, which never
+ * leaves the browser: fragments are not sent to the server, and there is no
+ * server here anyway.
+ */
+const SHARE_BASE = location.origin + location.pathname;
+const shareLink = (role, code) => `${SHARE_BASE}#${role === "offer" ? "j" : "a"}=${code}`;
+
+// Pulling the code out of a pasted link lives in `signal.js`, so it is covered
+// by the tests rather than by this file.
+
 const els = {
   start: $("online-start"),
   steps: $("online-steps"),
@@ -336,7 +352,7 @@ $("btn-host").addEventListener("click", async () => {
     const handshake = await createHost(newSeed());
     online.handshake = handshake;
     els.labelOut.textContent = t("online.yourCode");
-    els.codeOut.value = handshake.code;
+    els.codeOut.value = shareLink("offer", handshake.code);
     els.stepOut.hidden = false;
     els.labelIn.textContent = t("online.theirReply");
     els.stepIn.hidden = false;
@@ -369,7 +385,7 @@ els.connect.addEventListener("click", async () => {
       const handshake = await joinAsGuest(pasted);
       online.handshake = handshake;
       els.labelOut.textContent = t("online.yourReply");
-      els.codeOut.value = handshake.code;
+      els.codeOut.value = shareLink("answer", handshake.code);
       els.stepOut.hidden = false;
       els.stepIn.hidden = true;
       say(t("online.sendReply"));
@@ -762,6 +778,31 @@ $("theme-btn").addEventListener("click", () => {
   readPalette();
 });
 
+/**
+ * Opened from someone else's link: go straight to the handshake.
+ *
+ * The fragment is cleared once read, so a refresh does not try to join a
+ * session that has already been answered, and so the address bar stops showing
+ * a code that is no use to anyone twice.
+ */
+function joinFromLink() {
+  const match = /^#j=(.+)$/.exec(location.hash);
+  if (!match) return;
+  history.replaceState(null, "", SHARE_BASE);
+  document.querySelector('[data-mode="online"]')?.click();
+  $("btn-join").click();
+  els.codeIn.value = match[1];
+  els.connect.click();
+}
+
+/* Also on hashchange, and that is not a nicety.
+ *
+ * Tapping a link to the page you are already on changes only the fragment, and
+ * a fragment-only navigation does not reload anything. So the second game of
+ * the evening would open the same URL, run no code, and look broken. */
+addEventListener("hashchange", joinFromLink);
+
 readPalette();
 paintLanguage();
+joinFromLink();
 requestAnimationFrame(frame);
