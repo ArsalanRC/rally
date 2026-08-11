@@ -79,7 +79,7 @@ auch, und dann gäbe es einen Server, der laufen muss.
 
 ## Der Handshake-Code
 
-Du schickst einen Link. Niemand kopiert einen Code.
+Code scannen oder Link schicken. Niemand kopiert irgendetwas.
 
 ```
 https://arsalanrc.github.io/rally/#j=r2o3b.AARZdWhXGENrSkZsa3hBUHBlKzFSVHBpanY…
@@ -89,6 +89,14 @@ Wer ihn öffnet, startet den Handshake mit dem Code schon drin, erzeugt die
 Antwort und bekommt einen zweiten Link zum Zurückschicken. Das Fragment
 verlässt den Browser nie, was zu einem Repo passt, das nichts hat, wohin es
 etwas schicken könnte.
+
+Zwei Geräte im selben Raum brauchen gar keinen Messenger: Der Host zeigt einen
+QR-Code, der Gast hält seine Kamera drauf, die Seite öffnet sich. Der Encoder
+liegt in `src/qr`, selbst geschrieben statt installiert, weil ein Paket die
+Aussage mit den null Abhängigkeiten beendet hätte. Ein falscher QR-Encoder wirft
+keinen Fehler, er malt ein sauberes Quadrat, das keine Kamera liest. Deshalb
+wurde er gegen den `BarcodeDetector` des Browsers geprüft, in jeder Version, die
+er unterstützt. Das hat zwei Fehler gefunden, die kein Unit-Test gefunden hätte.
 
 **Der Code hat 177 Zeichen statt 999.** Fast nichts an einem SDP trägt
 Information. Ein Data-Channel-Offer ist jedes Mal derselbe Boilerplate, und was
@@ -132,7 +140,7 @@ Zwei Rechner im selben Netz spielen auch mit leerer STUN-Liste, dort reichen
 Host-Kandidaten.
 
 **Keine Laufzeitabhängigkeiten.** `typescript` und `vitest` sind der komplette
-`devDependencies`-Block. 92 Tests auf Node 18, 20 und 22.
+`devDependencies`-Block. 106 Tests auf Node 18, 20 und 22.
 
 ## Autor
 

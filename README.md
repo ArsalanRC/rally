@@ -73,7 +73,7 @@ there would be a server to keep alive.
 
 ## The handshake code
 
-You send a link. Nobody copies a code.
+Scan a code, or send a link. Nobody copies anything.
 
 ```
 https://arsalanrc.github.io/rally/#j=r2o3b.AARZdWhXGENrSkZsa3hBUHBlKzFSVHBpanYâ€¦
@@ -82,6 +82,14 @@ https://arsalanrc.github.io/rally/#j=r2o3b.AARZdWhXGENrSkZsa3hBUHBlKzFSVHBpanYâ€
 Open it and the game starts the handshake with the code already in, makes the
 reply, and hands you a second link to send back. The fragment never leaves the
 browser, which suits a repo with nothing to send it to.
+
+Two devices in the same room skip the messenger: the host shows a QR, the guest
+points their own camera at it, and the page opens. The encoder is in `src/qr`,
+written out rather than installed, because one package would have ended the
+zero-dependency claim. A wrong QR encoder does not throw. It makes a neat square
+that no camera reads, so this one was checked against the browser's own
+`BarcodeDetector` at every version it supports. That found two bugs no unit test
+would have.
 
 **The code is 177 characters, down from 999.** Almost none of an SDP carries
 information. A data-channel offer is the same boilerplate every time. What
@@ -125,7 +133,7 @@ Two machines on the same network can play with the STUN list emptied, since host
 candidates are enough there.
 
 **No runtime dependencies.** `typescript` and `vitest` are the whole
-`devDependencies` block. 92 tests on Node 18, 20 and 22.
+`devDependencies` block. 106 tests on Node 18, 20 and 22.
 
 ## Author
 
