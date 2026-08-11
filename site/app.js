@@ -45,8 +45,9 @@ import { newSeed } from "./lib/net/signal.js";
 import { applyLang, currentLang, t } from "./i18n.js";
 
 const TICK_MS = 1000 / 60;
-/** Ticks drawn on the ribbon. 150 at 60Hz is two and a half seconds of history. */
-const RIBBON_TICKS = 150;
+/** Ticks the ribbon spans. 90 at 60Hz is a second and a half of history. */
+const RIBBON_TICKS = 90;
+const RIBBON_H = 30;
 /** How long a rewritten tick stays lit, in milliseconds. */
 const FLASH_MS = 420;
 
@@ -618,52 +619,83 @@ function roundRect(context, x, y, w, h, r) {
 /**
  * The tick ribbon.
  *
- * One bar per tick for the last two and a half seconds. Teal and short means
- * both players' real inputs are known for that tick and it will never change
- * again. Violet and tall means it was simulated on a guess. Amber means a
- * correction arrived and those ticks were just replayed with the truth.
+ * Three regions across the last second and a half, not one bar per tick.
  *
- * This is the netcode, drawn. The numbers next to it say the same thing, but a
- * counter going up does not show you the violet crest shrinking every time a
- * packet lands.
+ * The bar-per-tick version was built first and it was wrong. At 150 ticks in
+ * 676 pixels each bar is four pixels wide, so the eye reads a picket fence
+ * rather than a measurement, and on a decent link almost every bar is the same
+ * colour, so the fence is one flat colour too. It looked like a rendering
+ * artefact. What it was actually saying, that nearly everything is settled and
+ * a sliver at the right edge is still a guess, is far better said by drawing
+ * the two as regions.
+ *
+ * Teal is confirmed: both players' real inputs are in for those ticks and they
+ * will never change again. Violet is predicted, running from the confirmed
+ * frontier to the current tick. Amber is a range that a correction has just
+ * rewritten, fading out over a few hundred milliseconds.
+ *
+ * The window is 90 ticks rather than 150 for the same reason. Six ticks of
+ * prediction is four percent of two and a half seconds and invisible; over a
+ * second and a half it is a region you can see change.
  */
 function drawRibbon() {
-  if (!fit(ribbon, rctx, 26)) return;
+  if (!fit(ribbon, rctx, RIBBON_H)) return;
   const w = ribbon.clientWidth;
-  const h = 26;
+  const h = RIBBON_H;
   const now = performance.now();
   while (flashes.length && now - flashes[0].born > FLASH_MS) flashes.shift();
 
   rctx.clearRect(0, 0, w, h);
   rctx.fillStyle = palette.court;
-  roundRect(rctx, 0, 0, w, h, 5);
+  roundRect(rctx, 0, 0, w, h, 6);
   rctx.fill();
 
   const tick = game.session.state.tick;
-  const confirmed = game.session.stats.confirmedTick;
+  // Clamped for the reason the readout clamps: a paused tab can confirm input
+  // for ticks it has not reached, and a region past the playhead is a lie.
+  const confirmed = Math.min(game.session.stats.confirmedTick, tick);
   const first = Math.max(0, tick - RIBBON_TICKS);
-  const barW = w / RIBBON_TICKS;
+  const at = (t) => ((t - first) / RIBBON_TICKS) * w;
 
-  for (let t = first; t <= tick; t++) {
-    const x = (t - first) * barW;
-    let colour = t <= confirmed ? palette.teal : palette.violet;
-    let height = t <= confirmed ? 9 : 19;
-    let alpha = t <= confirmed ? 0.7 : 1;
+  // Everything is drawn inside the rounded track, so a region reaching the end
+  // does not square off the corner.
+  rctx.save();
+  roundRect(rctx, 0, 0, w, h, 6);
+  rctx.clip();
 
-    for (const flash of flashes) {
-      if (t > flash.from && t <= flash.to) {
-        colour = palette.amber;
-        height = 23;
-        alpha = 1 - (now - flash.born) / FLASH_MS;
-        break;
-      }
-    }
-
-    rctx.globalAlpha = Math.max(0.12, alpha);
+  const band = (from, to, colour, alpha) => {
+    const x = at(Math.max(from, first));
+    const width = at(Math.min(to, tick)) - x;
+    if (width <= 0) return;
+    rctx.globalAlpha = alpha;
     rctx.fillStyle = colour;
-    rctx.fillRect(x, h - height - 2, Math.max(1, barW - 0.8), height);
+    rctx.fillRect(x, 0, width, h);
+  };
+
+  band(first, confirmed, palette.teal, 0.5);
+  band(confirmed, tick, palette.violet, 0.95);
+
+  for (const flash of flashes) {
+    band(flash.from, flash.to, palette.amber, 0.9 * (1 - (now - flash.born) / FLASH_MS));
   }
+
+  // Half-second dividers, so the width means something rather than being a
+  // bar that is always full.
   rctx.globalAlpha = 1;
+  rctx.fillStyle = palette.ink;
+  for (let t = Math.ceil(first / 30) * 30; t <= tick; t += 30) {
+    rctx.globalAlpha = 0.1;
+    rctx.fillRect(Math.round(at(t)), 0, 1, h);
+  }
+
+  // The playhead. Without it the right edge of the violet is the only marker of
+  // where "now" is, and when nothing is predicted there is no violet at all.
+  rctx.globalAlpha = 0.9;
+  rctx.fillStyle = palette.ink;
+  rctx.fillRect(Math.min(at(tick), w - 2), 0, 2, h);
+
+  rctx.globalAlpha = 1;
+  rctx.restore();
 }
 
 const out = {
