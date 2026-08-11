@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title data-i18n="meta.title">rally · rollback netcode you can watch</title>
+<meta name="description" content="Two browsers, one ball, nothing in between. A 1v1 pong with rollback netcode and a handshake done by copy and paste. Watch every correction as it happens, in English and German." />
+<meta name="theme-color" content="#0A0A0F" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./style.css" />
+<script>
+  // Before first paint: no theme flash, no language flash. Inline on purpose.
+  (function () {
+    var p = "rally", t = null, l = null;
+    try { t = localStorage.getItem(p + "-theme"); l = localStorage.getItem(p + "-lang"); } catch (e) {}
+    document.documentElement.dataset.theme =
+      t || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    document.documentElement.lang =
+      l || ((navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
+  })();
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="wordmark" href="#top">ral<span class="dim">ly</span></a>
+  <nav class="topnav">
+    <a href="https://github.com/ArsalanRC/rally" target="_blank" rel="noopener">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.4-.5-1.6.2-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.2 2.8.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg><span data-i18n="nav.source">Source</span>
+    </a>
+    <a href="https://arsalanrc.github.io" target="_blank" rel="noopener">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2c1.3 0 2.7 2.5 3.1 6H8.9C9.3 6.5 10.7 4 12 4zM4.3 10h3.3a24 24 0 0 0 0 4H4.3a8 8 0 0 1 0-4zm0 6h3.6c.5 2.3 1.3 4 2.1 4.9A8 8 0 0 1 4.3 16zm5.6 0h4.2c-.5 3.2-1.7 5-2.1 5s-1.6-1.8-2.1-5zm0-2a22 22 0 0 1 0-4h4.2a22 22 0 0 1 0 4H9.9zm6.2 6.9c.8-.9 1.6-2.6 2.1-4.9h3.6a8 8 0 0 1-5.7 4.9zM19.7 14h-3.3a24 24 0 0 0 0-4h3.3a8 8 0 0 1 0 4zm-.8-6h-3.6c-.5-2.3-1.3-4-2.1-4.9A8 8 0 0 1 18.9 8z"/></svg><span data-i18n="nav.portfolio">Portfolio</span>
+    </a>
+    <a href="https://www.linkedin.com/in/muhammad-arsalan-khadim-b87550259/" target="_blank" rel="noopener">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zm1.78 13.02H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/></svg><span data-i18n="nav.linkedin">LinkedIn</span>
+    </a>
+    <button type="button" class="pill" id="lang-btn">Deutsch</button>
+    <button type="button" class="icon-btn" id="theme-btn" aria-label="Switch theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.4M12 19.2v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.4 12h2.4M19.2 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 1 1 9.4 3.5a6.9 6.9 0 0 0 11.1 11.1z"/></svg>
+    </button>
+  </nav>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <p class="kicker" data-i18n="hero.kicker">TypeScript · zero dependencies · no server</p>
+    <h1 class="hero-title" data-i18n-html="hero.title"></h1>
+    <p class="lede" data-i18n="hero.lede"></p>
+  </section>
+
+  <!-- =============================================================== arena -->
+  <section class="arena" id="play">
+    <div class="stage">
+      <div class="glass board-panel">
+        <canvas id="board" width="1000" height="600" role="img" aria-labelledby="board-label"></canvas>
+        <span id="board-label" class="sr-only" data-i18n="board.label">The playing field</span>
+
+        <div class="ribbon-wrap">
+          <canvas id="ribbon" height="26" aria-hidden="true"></canvas>
+          <div class="ribbon-key">
+            <span><i class="swatch is-confirmed"></i><span data-i18n="key.confirmed">confirmed</span></span>
+            <span><i class="swatch is-predicted"></i><span data-i18n="key.predicted">predicted</span></span>
+            <span><i class="swatch is-rewritten"></i><span data-i18n="key.rewritten">rewritten</span></span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="glass readout" aria-live="off">
+        <p class="eyebrow" data-i18n="readout.title">Netcode</p>
+        <dl class="figures">
+          <div><dt data-i18n="readout.tick">Tick</dt><dd id="v-tick">0</dd></div>
+          <div><dt data-i18n="readout.confirmed">Confirmed</dt><dd id="v-confirmed" class="is-confirmed">0</dd></div>
+          <div><dt data-i18n="readout.predicted">Predicted</dt><dd id="v-predicted" class="is-predicted">0</dd></div>
+          <div><dt data-i18n="readout.rollbacks">Rollbacks</dt><dd id="v-rollbacks">0</dd></div>
+          <div><dt data-i18n="readout.deepest">Deepest</dt><dd id="v-deepest">0</dd></div>
+          <div><dt data-i18n="readout.desyncs">Desyncs</dt><dd id="v-desyncs">0</dd></div>
+        </dl>
+        <div class="hash-row">
+          <dt data-i18n="readout.hash">State hash</dt>
+          <dd id="v-hash">00000000</dd>
+        </div>
+        <p class="readout-note" data-i18n="readout.note"></p>
+      </aside>
+    </div>
+
+    <!-- ------------------------------------------------------------ modes -->
+    <div class="modes" role="tablist" aria-label="Game mode">
+      <button type="button" role="tab" class="tab is-on" data-mode="practice" data-i18n="mode.practice">Practice</button>
+      <button type="button" role="tab" class="tab" data-mode="local" data-i18n="mode.local">Two players</button>
+      <button type="button" role="tab" class="tab" data-mode="online" data-i18n="mode.online">Online</button>
+    </div>
+
+    <div class="glass panel" id="panel-practice">
+      <p class="panel-lede" data-i18n="practice.lede"></p>
+      <div class="controls">
+        <div class="control">
+          <label for="skill" data-i18n="practice.skill">Opponent</label>
+          <select id="skill">
+            <option value="easy" data-i18n="skill.easy">Easy</option>
+            <option value="steady" selected data-i18n="skill.steady">Steady</option>
+            <option value="sharp" data-i18n="skill.sharp">Sharp</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="latency"><span data-i18n="link.latency">Latency</span> <output id="out-latency">100 ms</output></label>
+          <input type="range" id="latency" min="0" max="14" step="1" value="6" />
+        </div>
+        <div class="control">
+          <label for="jitter"><span data-i18n="link.jitter">Jitter</span> <output id="out-jitter">50 ms</output></label>
+          <input type="range" id="jitter" min="0" max="8" step="1" value="3" />
+        </div>
+        <div class="control">
+          <label for="loss"><span data-i18n="link.loss">Packet loss</span> <output id="out-loss">10%</output></label>
+          <input type="range" id="loss" min="0" max="50" step="1" value="10" />
+        </div>
+      </div>
+    </div>
+
+    <div class="glass panel" id="panel-local" hidden>
+      <p class="panel-lede" data-i18n="local.lede"></p>
+      <p class="keys">
+        <kbd>W</kbd><kbd>S</kbd><span class="dim" data-i18n="local.left">left paddle</span>
+        <span class="gap"></span>
+        <kbd>&uarr;</kbd><kbd>&darr;</kbd><span class="dim" data-i18n="local.right">right paddle</span>
+      </p>
+    </div>
+
+    <div class="glass panel" id="panel-online" hidden>
+      <p class="panel-lede" data-i18n="online.lede"></p>
+
+      <div class="online-start" id="online-start">
+        <button type="button" class="btn btn-primary" id="btn-host" data-i18n="online.start">Start a game</button>
+        <button type="button" class="btn" id="btn-join" data-i18n="online.join">Join a game</button>
+      </div>
+
+      <div class="steps" id="online-steps" hidden>
+        <div class="step" id="step-out" hidden>
+          <p class="step-label" id="label-out"></p>
+          <textarea id="code-out" readonly rows="3" spellcheck="false"></textarea>
+          <button type="button" class="btn" id="btn-copy" data-i18n="online.copy">Copy</button>
+        </div>
+        <div class="step" id="step-in" hidden>
+          <p class="step-label" id="label-in"></p>
+          <textarea id="code-in" rows="3" spellcheck="false" placeholder="rally1."></textarea>
+          <button type="button" class="btn btn-primary" id="btn-connect" data-i18n="online.connect">Connect</button>
+        </div>
+      </div>
+
+      <p class="status" id="online-status" role="status"></p>
+      <button type="button" class="btn btn-quiet" id="btn-reset" hidden data-i18n="online.reset">Start over</button>
+    </div>
+  </section>
+
+  <!-- ========================================================== explainers -->
+  <section class="band">
+    <p class="eyebrow" data-i18n="why.eyebrow">The argument</p>
+    <h2 data-i18n="why.title"></h2>
+    <div class="split">
+      <div class="card">
+        <h3 data-i18n="why.c1t"></h3>
+        <p data-i18n="why.c1b"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="why.c2t"></h3>
+        <p data-i18n="why.c2b"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="why.c3t"></h3>
+        <p data-i18n="why.c3b"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="why.c4t"></h3>
+        <p data-i18n="why.c4b"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <p class="eyebrow" data-i18n="limits.eyebrow">What it does not do</p>
+    <h2 data-i18n="limits.title"></h2>
+    <p class="body" data-i18n="limits.body"></p>
+    <div class="split">
+      <div class="card">
+        <h3 data-i18n="limits.c1t"></h3>
+        <p data-i18n="limits.c1b"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="limits.c2t"></h3>
+        <p data-i18n="limits.c2b"></p>
+      </div>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="https://github.com/ArsalanRC/rally" target="_blank" rel="noopener" data-i18n="limits.cta">Read the code</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span data-i18n="foot.by">Built by Arsalan Khadim</span>
+  <span class="sep">·</span>
+  <a href="https://arsalanrc.github.io" target="_blank" rel="noopener">Portfolio</a>
+  <span class="sep">·</span>
+  <a href="https://www.linkedin.com/in/muhammad-arsalan-khadim-b87550259/" target="_blank" rel="noopener">LinkedIn</a>
+  <span class="sep">·</span>
+  <a href="https://github.com/ArsalanRC/rally" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>

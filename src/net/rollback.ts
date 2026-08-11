@@ -49,6 +49,14 @@ export interface SessionStats {
   /** Times the session refused to advance because it was too far ahead. */
   stalls: number;
   /**
+   * The tick the most recent replay restarted from.
+   *
+   * Nothing in the netcode reads this. It is here because the page draws the
+   * rewritten ticks, and a rollback you can see is worth more than a counter
+   * that goes up.
+   */
+  lastRollbackFrom: number;
+  /**
    * Corrections that arrived too late to apply. Must stay at zero.
    *
    * Anything above zero means this peer is knowingly showing a different game
@@ -87,6 +95,7 @@ export class Session {
       predictedTicks: 0,
       confirmedTick: 0,
       stalls: 0,
+      lastRollbackFrom: 0,
       desyncs: 0,
     };
   }
@@ -236,6 +245,7 @@ export class Session {
 
     const depth = this.current.tick - from;
     this.stats.rollbacks += 1;
+    this.stats.lastRollbackFrom = from;
     if (depth > this.stats.deepestRollback) this.stats.deepestRollback = depth;
 
     const target = this.current.tick;
