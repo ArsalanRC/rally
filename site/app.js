@@ -42,6 +42,7 @@ import {
   withControl,
 } from "./lib/net/control.js";
 import { newSeed } from "./lib/net/signal.js";
+import { encodeQr } from "./lib/qr/qr.js";
 import { applyLang, currentLang, t } from "./i18n.js";
 
 const TICK_MS = 1000 / 60;
@@ -318,9 +319,100 @@ const els = {
   codeIn: $("code-in"),
   copy: $("btn-copy"),
   connect: $("btn-connect"),
+  qr: $("qr-out"),
+  scan: $("btn-scan"),
+  scanView: $("scan-view"),
   reset: $("btn-reset"),
   status: $("online-status"),
 };
+
+/**
+ * Draw the link as a QR.
+ *
+ * Always dark on white with a white quiet zone, whatever the page theme. A
+ * camera reads contrast, and inverting the code to suit a dark page is the
+ * quickest way to make one that half the phones in the room will not take.
+ *
+ * The quiet zone is not decoration either: the standard asks for four modules
+ * of clear space and a decoder uses it to find the edges. Drawing the code flush
+ * to the canvas edge is a common way to make one that only sometimes scans.
+ */
+function drawQr(canvas, text) {
+  const code = encodeQr(text, "L");
+  const quiet = 4;
+  const n = code.modules.length;
+  const scale = 4;
+  const px = (n + quiet * 2) * scale;
+  canvas.width = px;
+  canvas.height = px;
+  const g = canvas.getContext("2d");
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, px, px);
+  g.fillStyle = "#000000";
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (code.modules[r][c]) g.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+    }
+  }
+}
+
+/**
+ * Read the other side's code with the camera, where the browser can.
+ *
+ * `BarcodeDetector` is native in Chrome and on Android and absent in Safari and
+ * Firefox, so the button only appears when it is there and the paste box stays
+ * underneath regardless. Shipping a scanner that works for some people is worth
+ * more than shipping none, as long as the ones it does not work for are not
+ * left staring at a broken button.
+ */
+const canScan = "BarcodeDetector" in globalThis;
+let scanning = null;
+
+async function startScan() {
+  if (scanning) return stopScan();
+  try {
+    // The rear camera on a phone, which is the one pointed at the other screen.
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+    });
+    const detector = new BarcodeDetector({ formats: ["qr_code"] });
+    els.scanView.srcObject = stream;
+    els.scanView.hidden = false;
+    await els.scanView.play();
+    say(t("online.scanning"));
+
+    const tick = async () => {
+      if (!scanning) return;
+      try {
+        const found = await detector.detect(els.scanView);
+        if (found.length) {
+          els.codeIn.value = found[0].rawValue;
+          stopScan();
+          els.connect.click();
+          return;
+        }
+      } catch {
+        /* a frame the detector could not use; the next one is 200ms away */
+      }
+      scanning = setTimeout(tick, 200);
+    };
+    scanning = setTimeout(tick, 200);
+  } catch {
+    say(t("online.noCamera"), "is-bad");
+    stopScan();
+  }
+}
+
+function stopScan() {
+  if (scanning) clearTimeout(scanning);
+  scanning = null;
+  const stream = els.scanView.srcObject;
+  // Every track has to be stopped by hand or the camera light stays on, which
+  // is alarming and entirely our fault.
+  if (stream) for (const track of stream.getTracks()) track.stop();
+  els.scanView.srcObject = null;
+  els.scanView.hidden = true;
+}
 
 function say(message, tone = "") {
   els.status.textContent = message;
@@ -328,6 +420,7 @@ function say(message, tone = "") {
 }
 
 function resetOnline() {
+  stopScan();
   if (online.transport) online.transport.close();
   online.role = null;
   online.handshake = null;
@@ -353,9 +446,11 @@ $("btn-host").addEventListener("click", async () => {
     online.handshake = handshake;
     els.labelOut.textContent = t("online.yourCode");
     els.codeOut.value = shareLink("offer", handshake.code);
+    drawQr(els.qr, els.codeOut.value);
     els.stepOut.hidden = false;
     els.labelIn.textContent = t("online.theirReply");
     els.stepIn.hidden = false;
+    els.scan.hidden = !canScan;
     say(t("online.waiting"));
     watch(handshake.link, 0, handshake.seed);
   } catch (error) {
@@ -370,6 +465,7 @@ $("btn-join").addEventListener("click", () => {
   els.reset.hidden = false;
   els.labelIn.textContent = t("online.theirCode");
   els.stepIn.hidden = false;
+  els.scan.hidden = !canScan;
   say("");
 });
 
@@ -386,6 +482,7 @@ els.connect.addEventListener("click", async () => {
       online.handshake = handshake;
       els.labelOut.textContent = t("online.yourReply");
       els.codeOut.value = shareLink("answer", handshake.code);
+      drawQr(els.qr, els.codeOut.value);
       els.stepOut.hidden = false;
       els.stepIn.hidden = true;
       say(t("online.sendReply"));
@@ -410,6 +507,7 @@ els.copy.addEventListener("click", async () => {
   }
 });
 
+els.scan.addEventListener("click", startScan);
 els.reset.addEventListener("click", resetOnline);
 
 /**

@@ -140,11 +140,19 @@
       <div class="steps" id="online-steps" hidden>
         <div class="step" id="step-out" hidden>
           <p class="step-label" id="label-out"></p>
-          <textarea id="code-out" readonly rows="3" spellcheck="false"></textarea>
-          <button type="button" class="btn" id="btn-copy" data-i18n="online.copy">Copy</button>
+          <div class="qr-row">
+            <canvas id="qr-out" class="qr" role="img" aria-labelledby="label-out"></canvas>
+            <div class="qr-side">
+              <p class="qr-hint" data-i18n="online.qrHint"></p>
+              <textarea id="code-out" readonly rows="3" spellcheck="false"></textarea>
+              <button type="button" class="btn" id="btn-copy" data-i18n="online.copy">Copy link</button>
+            </div>
+          </div>
         </div>
         <div class="step" id="step-in" hidden>
           <p class="step-label" id="label-in"></p>
+          <button type="button" class="btn" id="btn-scan" hidden data-i18n="online.scan">Scan their code</button>
+          <video id="scan-view" class="scan" hidden playsinline muted></video>
           <textarea id="code-in" rows="3" spellcheck="false" placeholder="https://arsalanrc.github.io/rally/#j=…"></textarea>
           <button type="button" class="btn btn-primary" id="btn-connect" data-i18n="online.connect">Connect</button>
         </div>

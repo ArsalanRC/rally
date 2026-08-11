@@ -610,6 +610,48 @@ kbd {
   border-color: var(--violet);
 }
 
+/* The QR is always dark on white with a white quiet zone, in both themes.
+   A camera reads contrast, and inverting it to suit a dark page is the
+   fastest way to make a code that half the phones in the room refuse. */
+.qr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.qr {
+  flex: none;
+  width: min(290px, 100%);
+  height: auto;
+  padding: 0;
+  border-radius: 10px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.qr-side {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.qr-hint {
+  margin: 0 0 9px;
+  font-size: 0.815rem;
+  line-height: 1.5;
+  color: var(--ink-dim);
+}
+
+.scan {
+  display: block;
+  width: min(320px, 100%);
+  margin-bottom: 10px;
+  border: var(--hair) solid var(--edge);
+  border-radius: 10px;
+  background: #000;
+  transform: scaleX(-1);
+}
+
 .status {
   margin: 14px 0 0;
   font-size: 0.86rem;
