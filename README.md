@@ -73,20 +73,36 @@ there would be a server to keep alive.
 
 ## The handshake code
 
-One unbroken line, about 730 characters, and legible:
+You send a link. Nobody copies a code.
 
 ```
-rally1.o.1s8hcee.v=0~no=- 5293674749075900571 2 IN IP4 127.0.0.1~ns=-~nt=0 0~n...
+https://arsalanrc.github.io/rally/#j=r2o3b.AARZdWhXGENrSkZsa3hBUHBlKzFSVHBpanY…
 ```
 
-It is the SDP with the line breaks escaped out, not base64 and not compressed.
-Base64 would grow it by a third for nothing. A compressor is one more thing that
-can be subtly wrong on one browser's output. Two escape rules cover it, and both
-directions are exact.
+Open it and the game starts the handshake with the code already in, makes the
+reply, and hands you a second link to send back. The fragment never leaves the
+browser, which suits a repo with nothing to send it to.
 
-One line matters because a mail client or a chat window will re-wrap a
-multi-line blob. Any line break in a code that arrives is therefore damage
-rather than content, so the decoder strips it and the paste still works.
+**The code is 177 characters, down from 999.** Almost none of an SDP carries
+information. A data-channel offer is the same boilerplate every time. What
+actually differs is the ICE credentials, the fingerprint, which way round the
+handshake goes, and the addresses. Those get packed into bytes and the SDP is
+rebuilt on the other side. Chrome writes its host candidate as a 36-character
+mDNS name, which is 16 bytes. An IPv6 candidate is 37 characters, also 16 bytes,
+and that one mattered most.
+
+**It cannot be a four-character room code.** The fingerprint is a SHA-256 of a
+certificate the browser generated. Neither peer chooses it, it does not
+compress, and without it there is nothing to check the DTLS handshake against.
+Add the credentials and one address and ninety bytes is the floor. A short code
+is only possible if something stores the blob and hands out the key, and that
+something is a server.
+
+Rewriting an SDP this code did not write is a real risk. So the sender checks
+its own work: it decodes the code it just made and hands the result to a
+throwaway `RTCPeerConnection`. If that browser will not parse it, the long form
+goes out instead. Either box takes a link or a bare code, and finds it inside a
+pasted chat message either way.
 
 ## Run it locally
 
@@ -109,7 +125,7 @@ Two machines on the same network can play with the STUN list emptied, since host
 candidates are enough there.
 
 **No runtime dependencies.** `typescript` and `vitest` are the whole
-`devDependencies` block. 66 tests on Node 18, 20 and 22.
+`devDependencies` block. 92 tests on Node 18, 20 and 22.
 
 ## Author
 
