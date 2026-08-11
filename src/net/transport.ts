@@ -26,6 +26,7 @@
  * offers it.
  */
 
+import { decodeCompact, encodeCompact } from "./compact.js";
 import { type Signal, decodeSignal, encodeSignal } from "./signal.js";
 
 /**
@@ -164,6 +165,39 @@ function localSdp(pc: RTCPeerConnection): string {
   return sdp;
 }
 
+/**
+ * The code to hand to a person: short if that is safe, long if it is not.
+ *
+ * The short codec rebuilds the SDP from its five variable parts rather than
+ * carrying it whole, which is a real rewrite of something this code did not
+ * write. So the rewrite is checked before anybody is asked to send it: decode
+ * the code, hand the result to a throwaway peer connection, and see whether
+ * this browser will parse it. The browser whose SDP was rewritten is the one
+ * that gets to veto the rewrite, which is the only opinion that counts.
+ *
+ * Falling back costs a longer code and nothing else.
+ */
+async function shortestCode(signal: Signal): Promise<string> {
+  const verbose = encodeSignal(signal);
+  const compact = encodeCompact(signal);
+  if (!compact) return verbose;
+
+  const rebuilt = decodeCompact(compact);
+  if (!rebuilt) return verbose;
+
+  const probe = new RTCPeerConnection();
+  try {
+    // Always as an offer. This is a parse check, not a negotiation, and
+    // setRemoteDescription refuses an answer with no offer outstanding.
+    await probe.setRemoteDescription({ type: "offer", sdp: rebuilt.sdp });
+    return compact;
+  } catch {
+    return verbose;
+  } finally {
+    probe.close();
+  }
+}
+
 export interface HostHandshake {
   link: PeerLink;
   seed: number;
@@ -201,7 +235,7 @@ export async function createHost(
   await link.pc.setLocalDescription(offer);
   await waitForIce(link.pc, options.gatherTimeoutMs ?? DEFAULT_GATHER_TIMEOUT);
 
-  const code = encodeSignal({ role: "offer", seed, sdp: localSdp(link.pc) });
+  const code = await shortestCode({ role: "offer", seed, sdp: localSdp(link.pc) });
 
   return {
     link,
@@ -242,7 +276,7 @@ export async function joinAsGuest(
   return {
     link,
     seed: signal.seed,
-    code: encodeSignal({ role: "answer", seed: signal.seed, sdp: localSdp(link.pc) }),
+    code: await shortestCode({ role: "answer", seed: signal.seed, sdp: localSdp(link.pc) }),
   };
 }
 

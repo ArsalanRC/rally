@@ -33,6 +33,8 @@
  * one who picks it.
  */
 
+import { decodeCompact } from "./compact.js";
+
 /** Which half of the swap a code carries. */
 export type SignalRole = "offer" | "answer";
 
@@ -95,7 +97,28 @@ export function encodeSignal(signal: Signal): string {
  * offer was expected. The caller shows a message rather than throwing, because
  * a mis-paste is a normal thing for a person to do and not an exception.
  */
+/**
+ * Pull the code out of whatever was pasted.
+ *
+ * A code travels as a link, and a link arrives inside a chat message with words
+ * either side of it, or quoted, or with a full stop stuck to the end. Being
+ * strict here means telling somebody their code is invalid when it is plainly
+ * sitting there in the box, so the fragment is fished out when one is present
+ * and the text is used as-is when it is not.
+ */
+export function readCode(raw: string): string {
+  const link = /[#&][ja]=([A-Za-z0-9._~+/=-]+)/.exec(raw);
+  return (link?.[1] ?? raw).trim();
+}
+
 export function decodeSignal(raw: string): Signal | null {
+  raw = readCode(raw);
+  // The short codec came later and most codes are short now, so it is tried
+  // first. Both formats stay readable forever: a code someone saved yesterday
+  // should not stop working because the encoder improved.
+  const compact = decodeCompact(raw);
+  if (compact) return compact;
+
   // Every line break in a received code is damage. The encoder never emits one,
   // so anything here came from something in between re-wrapping the text.
   const text = raw.replace(/[\r\n]/g, "").trim();
