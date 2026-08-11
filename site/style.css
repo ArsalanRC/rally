@@ -201,7 +201,7 @@ a { color: inherit; }
 /* -------------------------------------------------------------------- hero */
 
 main {
-  max-width: 1180px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 0 clamp(16px, 4vw, 44px) 96px;
   padding-left: max(clamp(16px, 4vw, 44px), env(safe-area-inset-left));
@@ -268,7 +268,7 @@ main {
   /* Board panel, gap, readout. Written out rather than left to `auto` columns,
      because the panel's own width uses a percentage and an auto track sized
      from a percentage child is circular. */
-  max-width: calc(50svh * 5 / 3 + 28px + 14px + 268px);
+  max-width: calc(62svh * 5 / 3 + 28px + 14px + 268px);
   margin-inline: auto;
 }
 
@@ -279,7 +279,7 @@ main {
  * board and the ribbon runs wider than the board too, and the one strip whose
  * whole job is to line up tick for tick with the game stops lining up with it. */
 .board-panel {
-  width: min(100%, calc(50svh * 5 / 3 + 28px));
+  width: min(100%, calc(62svh * 5 / 3 + 28px));
   margin-inline: auto;
   padding: 14px;
   overflow: hidden;
@@ -306,9 +306,8 @@ main {
 #ribbon {
   display: block;
   width: 100%;
-  height: 26px;
-  border-radius: 5px;
-  opacity: 0.95;
+  height: 30px;
+  border-radius: 6px;
 }
 
 .ribbon-key {
