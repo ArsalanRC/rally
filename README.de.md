@@ -79,21 +79,37 @@ auch, und dann gäbe es einen Server, der laufen muss.
 
 ## Der Handshake-Code
 
-Eine ununterbrochene Zeile, rund 730 Zeichen, und lesbar:
+Du schickst einen Link. Niemand kopiert einen Code.
 
 ```
-rally1.o.1s8hcee.v=0~no=- 5293674749075900571 2 IN IP4 127.0.0.1~ns=-~nt=0 0~n...
+https://arsalanrc.github.io/rally/#j=r2o3b.AARZdWhXGENrSkZsa3hBUHBlKzFSVHBpanY…
 ```
 
-Es ist das SDP mit herausmaskierten Zeilenumbrüchen, kein Base64 und nicht
-komprimiert. Base64 würde den Code um ein Drittel aufblähen, ohne etwas zu
-bringen. Ein Kompressor ist eine weitere Stelle, die bei genau einem Browser
-subtil falsch sein kann. Zwei Escape-Regeln reichen, und beide Richtungen sind
-exakt.
+Wer ihn öffnet, startet den Handshake mit dem Code schon drin, erzeugt die
+Antwort und bekommt einen zweiten Link zum Zurückschicken. Das Fragment
+verlässt den Browser nie, was zu einem Repo passt, das nichts hat, wohin es
+etwas schicken könnte.
 
-Eine Zeile ist wichtig, weil Mail- und Chatfenster mehrzeilige Blöcke gern neu
-umbrechen. Jeder Zeilenumbruch in einem ankommenden Code ist damit Schaden und
-nie Inhalt, also entfernt der Decoder ihn und das Einfügen klappt trotzdem.
+**Der Code hat 177 Zeichen statt 999.** Fast nichts an einem SDP trägt
+Information. Ein Data-Channel-Offer ist jedes Mal derselbe Boilerplate, und was
+sich wirklich unterscheidet, sind die ICE-Zugangsdaten, der DTLS-Fingerprint,
+die Richtung des Handshakes und die Adressen. Genau das wird in Bytes gepackt
+und das SDP auf der anderen Seite neu gebaut. Chrome schreibt seinen
+Host-Kandidaten als 36 Zeichen langen mDNS-Namen, und das sind 16 Bytes. Ein
+IPv6-Kandidat ist 37 Zeichen und ebenfalls 16 Bytes, der hat am meisten gebracht.
+
+**Ein vierstelliger Raumcode geht nicht.** Der Fingerprint ist ein SHA-256 über
+ein Zertifikat, das der Browser erzeugt hat. Keine Seite wählt ihn, er lässt
+sich nicht komprimieren, und ohne ihn gibt es nichts, wogegen der
+DTLS-Handshake geprüft werden könnte. Mit Zugangsdaten und einer Adresse liegt
+die Untergrenze bei etwa neunzig Bytes. Kurz wird es nur, wenn etwas den Block
+speichert und einen Schlüssel dafür ausgibt, und dieses Etwas ist ein Server.
+
+Ein SDP umzuschreiben, das dieser Code nicht selbst erzeugt hat, ist ein echtes
+Risiko. Deshalb prüft der Absender seine eigene Arbeit: Er dekodiert den eben
+erzeugten Code und gibt das Ergebnis an eine wegwerfbare `RTCPeerConnection`.
+Weigert sich der Browser, geht die lange Form raus. Beide Felder nehmen Link
+oder Code und finden ihn auch mitten in einer eingefügten Chatnachricht.
 
 ## Lokal starten
 
@@ -116,7 +132,7 @@ Zwei Rechner im selben Netz spielen auch mit leerer STUN-Liste, dort reichen
 Host-Kandidaten.
 
 **Keine Laufzeitabhängigkeiten.** `typescript` und `vitest` sind der komplette
-`devDependencies`-Block. 66 Tests auf Node 18, 20 und 22.
+`devDependencies`-Block. 92 Tests auf Node 18, 20 und 22.
 
 ## Autor
 
